@@ -1,0 +1,62 @@
+_	PRG_MAIN												____	// Main program that instantiates FB_Controller and FB_SettingsManager
+0	├── FB_0001_Controller									0001	// Main system coordinator
+	│	│
+1	│	├── FB_1000_DataProvider							1000	// Data initialization and provisioning
+2	│	│	├── FB_1100_TimeSync							1100	// Time synchronization and pulse generation
+3	│	│	│	├── FB_1110_TickGenerator					1110	// Clock pulse generator
+3	│	│	│	└── FB_1120_AutoRequestsForPedGreenPhases	1120	// Pedestrian phases auto requests manager
+2	│	│	├── (* FB_1200_IntersectionSensorsDriver *)		1200	// Processing and filtering of sensor signals (adapter)
+	│	│	│		│
+2	│	│	│		└── FB_1200_IntersectionDataSimulator					1200*	// MOCK - temporary sensor simulator for adaptive logic
+3	│	│	│			├── FB_1210_LaneTrafficPresenceAndWeightSimulator	1210	// Lane traffic simulator
+4	│	│	│			│	└── FB_1211_BoolRandomGenerator					1211	// Random boolean generator
+5	│	│	│			│		└── FB_1212_RandomNumberGenerator			1212	// Base random number generator
+3	│	│	│			├── FB_1220_CameraSelfTestAndFailureSimulator		1220	// Camera self-test and failure simulator
+4	│	│	│			│	├── FB_1211_BoolRandomGenerator					1211	// (code reuse)
+5	│	│	│			│	│	└── FB_1212_RandomNumberGenerator			1212	// Base random number generator
+4	│	│	│			│	└── FB_1212_RandomNumberGenerator				1212	// (code reuse)
+3	│	│	│			└── FB_1230_DataLogger								1230	// Internal simulation logger
+	│	│	│
+2	│	│	└── FB_1300_DataContainer						1300	// System state container (all current data for access)
+	│	│
+1	│	├── FB_2000_GlobalModesManager						2000	// Definition of global operation mode
+2	│	│	├── (* FB_2100_EmergencyMode *)					2100	// Main emergency mode
+2	│	│	├── (* FB_2200_PriorityEventHandler *)			2200	// Priority event handling
+2	│	│	├── (* FB_2300_ManualControl *)					2300	// Dispatcher/manual control
+2	│	│	├── (* FB_2400_NightMode *)						2400	// Switching to night/special mode
+2	│	│	├── (* FB_2500_TestMode *)						2500	// Test modes
+2	│	│	└── (* FB_2600_ServiceMaintenance *)			2600	// Service maintenance
+	│	│
+1	│	├── FB_3000_TrafficPlanner							3000	// Data processing and decision making (Orchestrator)
+2	│	│	├── FB_3100_PedPhaseRequestsAggregator			3100	// Button logic, pedestrian requests aggregation
+2	│	│	├── FB_3200_AdaptiveLogic						3200	// Adaptive control core
+2	│	│	├── (* FB_3300_PhaseScheduler *)				3300	// Phase scheduler logic
+2	│	│   └── (* FB_3400_ConflictChecker *)				3400	// Conflict checking
+	│	│
+1	│	├── FB_4000_PhysicalDevicesControl					4000	// Command execution on physical devices
+2	│	│	├── FB_4100_StatTrPhasesManager					4100	// Static traffic phases manager
+3	│	│	│   └── FB_4110_StatTrPhase						4110	// Static traffic phase class
+4	│	│	│       └── FB_4111_UniversalTrTrafficLight		4111	// Universal traffic light
+2	│	│	├── FB_4200_RightLaneAdaptTrPhasesManager		4200	// Adaptive right lanes manager
+3	│	│	│   └── FB_4111_UniversalTrTrafficLight			4111	// (code reuse)
+2	│	│	├── FB_4300_PedGreenPhasesManager				4300	// Pedestrian phases manager
+3	│	│	│   └── FB_4310_PedTrafficLight					4310	// Pedestrian/bicycle light
+2	│	│	└── FB_4400_PedBtnGroup							4400	// Physical button groups and indication
+	│	│
+1	│	└── (* FB_5000_SystemServices *)					5000	// Post-processing and system services
+2	│			├── (* FB_5100_HMI_Interface *)				5100	// HMI/SCADA Interface
+2	│			├── (* FB_5200_Logger *)					5200	// Event logging (system-wide logger)
+2	│			├── (* FB_5300_StatisticsManager *)			5300	// Statistics management
+2	│			├── (* FB_5400_Diagnostics *)				5400	// System diagnostics
+2	│			├── (* FB_5500_ExternalComm *)				5500	// Minimal integration with central dispatch
+2	│			├── (* FB_5600_FileSystem *)				5600	// File/log handling
+2	│			├── (* FB_5700_AccessControl *)				5700	// Cybersecurity / Access Control
+2	│			└── (* FB_5800_ExtensionManager *)			5800	// Scaling/subsystem extensions manager
+	│
+0	├── FB_0002_SettingsManager								0002	// Configuration parameters update/read manager
+1	│	└── FB_6000_OperationalSettingsViewModel			6000	// Presentation model (ViewModel) for HMI
+	│
+0	└── FB_VisualizationAdapter								0009	// Visualization adapter (bridge between HMI elements and internal logic)
+
+
+POUs (PRG/FB) marked with (* PRG_....... *) or (* FB_....... *) are planned in the structure but not yet implemented
