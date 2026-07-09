@@ -59,7 +59,7 @@ An independent, multi-parameter module that generates dynamic traffic simulation
 
 - **Development Environment:** CODESYS V3.5 SP21 Patch 1 (64 bit) or newer.
 - **Libraries:** No external libraries are required. Only standard CODESYS packages.
-- **Execution:** Open the `AdaptiveTrafficLightControl_DK22-DK25_CODESYS.projectarchive` file in CODESYS, compile, and run the simulation. Open WebVisu or TargetVisu for management.
+- **Execution:** Download the `AdaptiveTrafficLightControl_DK22-DK25_CODESYS.projectarchive` file from the **[Releases](../../releases/latest)** section of this repository. Open it in CODESYS, compile, and run the simulation. Open WebVisu or TargetVisu for management.
 
 ---
 
