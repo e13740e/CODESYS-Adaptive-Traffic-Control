@@ -76,12 +76,12 @@ VAR_GLOBAL
 		(
 			alrNormativeTrLaneWeights         			:= [5.0, 10.0, 5.0, 10.0, 5.0, 5.0, 10.0, 5.0, 5.0, 10.0],
 			arLoadThresholdCoeffsOfStaticTrPhases	 	:= [1.3, 1.8],
-			alrRefObjectReferenceWeights					:= [1.0, 0.5, 1.0, 2.0, 3.0, 2.0, 1.0, 3.0],
-			tMinTrPhaseGreenTime						:= T#10S,
-			tTrPhaseFlowGapTime					:= T#2S
+			alrRefObjectReferenceWeights				:= [1.0, 1.5, 1.0, 2.0, 3.0, 2.0, 1.0, 3.0],
+			tMinTrPhaseGreenTime						:= T#15S,
+			tTrPhaseFlowGapTime							:= T#5S
 		),
 		
 		// Time to clear the intersection after fault
-		tWaitTimeAfterFault := T#5S 
+		tWaitTimeAfterFault := T#3S 
 		);
 END_VAR

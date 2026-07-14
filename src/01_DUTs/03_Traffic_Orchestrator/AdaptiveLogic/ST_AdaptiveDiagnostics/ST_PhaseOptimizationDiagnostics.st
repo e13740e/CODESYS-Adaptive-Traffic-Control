@@ -14,6 +14,7 @@ STRUCT
 												// --- Video surveillance system data validation result ---
 	xCameraDataValid							: BOOL;
 	xNoCarsOnLanesOfNextPhase					: BOOL; // No vehicles on the lanes of the candidate phase
+	xNoPendingPedestrianCalls					: BOOL; // No active pedestrian calls mapped to the candidate phase
 
 												// --- Phase Skipping ---
 	xDecisionSkipNextStaticTrPhase				: BOOL;

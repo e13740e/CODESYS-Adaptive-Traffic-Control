@@ -1,3 +1,5 @@
+Traffic Control Project for the DK22/DK25 Intersection in Czluchow (Poland).
+
 **Plan-Table OF Contents:**
 
 **1. Introductory information**
@@ -34,6 +36,7 @@
 - 4.2.1. Operating principle of activation buttons
 - 4.2.2. Light and sound indication
 - 4.2.3. Button behavior during waiting
+- 4.2.4. Button behavior during active green phase
 **5. Phase traffic control**
 **5.1. General principles of phasing**
 - 5.1.1. Structure and logic of phase control
@@ -391,6 +394,11 @@ The system provides clear user feedback via built-in indicators.
 The indication logic allows multiple users to receive confirmation of their request.
 - If the waiting phase is already active (one button flashes, the rest glow continuously), pressing any of the continuously glowing buttons will also switch its indicator to flashing mode.
 - Thus, theoretically all six buttons of one crossing can simultaneously be in flashing mode until the green phase is activated.
+**4.2.4. Button behavior during active green phase (Blocking)**
+To optimize intersection throughput and prevent "phantom calls", the system includes a built-in hardware mechanism for blocking buttons:
+- **Ignoring presses:** If the pedestrian phase at a certain crossing is already active (solid or blinking green light is on), any physical button presses at this crossing are forcibly ignored by the system. Such requests are not intercepted and are not stored in memory (latches).
+- **Purpose of the mechanism:** This prevents situations where a pedestrian, while crossing the road on a green light, presses the button, which would lead to the formation of a false request and a pointless reactivation of the green light for this crossing in the next cycle.
+- **Exception for automation:** It is important to note that this blocking applies exclusively to physical buttons. System requests (for example, cyclic activation by a daily schedule or forced calls from a dispatcher) are not subject to this blocking and are guaranteed to pass through the aggregator at any time.
 
 ****
 **Chapter 5. Phase traffic control**
@@ -599,18 +607,23 @@ Each class corresponds to a normative "weight" coefficient reflecting its impact
 - **PCU coefficient:** 4.0
 **Summation:**
 The total queue "weight" for a transport phase (CurrentPhaseWeight) is calculated as the sum of PCU coefficients of all vehicles located on all lanes belonging to a given phase.
+
 **8.3. Adaptive control algorithms**
 Adaptive control is implemented as a sequential decision-making system consisting of several analysis levels.
 **8.3.1. Level 1: Tactical decision on phase skipping (Phase Skipping)**
-- **Task:** Avoid activating transport phases on lanes with no vehicles to increase cycle efficiency.
-- **Data source:** Inductive loop detectors.
+- **Task:** Avoid activating transport phases on lanes with no vehicles to increase cycle efficiency, while strictly respecting the priority of waiting pedestrians.
+- **Data source:**
+  - Inductive loop detectors.
+  - Pedestrian push buttons.
 - **Algorithm:**
-1.  At the end of the currently active phase (for example, F1), the system analyzes inductive detector data for the lanes of the **next scheduled phase** (in this example --- F2).
-2.  **If no vehicles are present in all lanes belonging to phase F2**, the system checks the state of the detectors for the phase following it (F3).
-- **If there is transport in the lanes of phase F3:** The system decides **to skip phase F2** and immediately activate phase F3.
-- **If there is also no transport in the lanes of phase F3:** The system decides **not to skip phase F2** and activates it according to the standard cycle. This prevents cascading skipping of several consecutive phases and unpredictable behavior at an empty intersection.
-3.  **If a vehicle is present in at least one of the lanes of phase F2**, skipping is not considered, and the system moves to subsequent levels of analysis to determine the duration of this phase.
-- **Limitation:** The system can skip **no more than one phase** per cycle step.
+1. At the end of the currently active phase (for example, F1), the system analyzes inductive detector data for the lanes of the next scheduled phase (in this example — F2), and also checks for the presence of active requests from pedestrian crossings whose activation is synchronized with this phase.
+2. **If no vehicles are present in all lanes belonging to phase F2, AND there is no active request to activate pedestrian crossings synchronized with phase F2**, the system checks the state of the detectors for the phase following it (F3).
+   - **If there is transport in the lanes of phase F3:** The system decides to skip phase F2 and immediately activate phase F3.
+   - **If there is also no transport in the lanes of phase F3:** The system decides not to skip phase F2 and activates it according to the standard cycle. This prevents cascading skipping of several consecutive phases and unpredictable behavior at an empty intersection.
+3. **If a vehicle is present in at least one of the lanes of phase F2, OR if at least one pedestrian is waiting for a crossing tied to phase F2**, skipping is not considered, and the system moves to subsequent levels of analysis.
+   - **Pedestrian Priority:** The presence of a pedestrian waiting for a green light has absolute priority and strictly overrides the decision to skip an empty transport phase. This ensures that pedestrians are never left stranded at the crossing.
+   - **Limitation:** The system can skip no more than one phase per cycle step.
+
 **8.3.2. Level 2: Data validation for strategic analysis**
 - **Task:** Verify the reliability of data received from the video analytics system before using it to change phase durations. This is necessary to avoid erroneous decisions caused, for example, by camera contamination or technical malfunction.
 - **Data source:** Video analytics system.
@@ -714,36 +727,43 @@ In this final step, the system, having confirmation of priority from Step 2, det
 - **Justification ("Partial limitation"):** The local traffic jam is critical (LocalLoadRatio ≥ 1.8), but the global situation, while priority, is not critical (GlobalLoadRatio 1.3-1.79). The system interprets this as a signal that although there is a serious problem on this phase, the overall situation at the intersection is also tense. Granting the maximum time (5/3) may be excessive and create problems for other phases, which may also have a high load. Therefore, the coefficient is deliberately limited to 4/3.
 - **Case (Local ≥ 1.8, Global ≥ 1.8): Coefficient 5/3.**
 - **Justification:** This is the only scenario where both the local problem and its global uniqueness are critical. The system gives maximum priority and applies a 5/3 coefficient for the fastest relief of the direction.
+
 **8.3.3.2. Shortening the duration of the current active phase (Green-Termination)**
-In addition to the phase extension mechanism, the system is equipped with the reverse process --- early termination of the green signal. This algorithm, known in traffic control practice as **"Green-Termination"** or **"Gap-Out"**, is a key tool for dynamic optimization. Its purpose is to identify the moment when the serviced traffic flow is exhausted, and to return unused time to the overall cycle to pass to other waiting directions.
+In addition to the phase extension mechanism, the system is equipped with the reverse process — early termination of the green signal. This algorithm, known in traffic control practice as "Green-Termination" or "Gap-Out", is a key tool for dynamic optimization. Its purpose is to identify the moment when the serviced traffic flow is exhausted, and to return unused time to the overall cycle to pass to other waiting directions.
 **Purpose and operating logic**
-The early termination mechanism allows the system not to hold the green signal for a direction where there is no movement, if there is a confirmed demand on other lanes. The decision on early termination is made only if **all three** following conditions are met simultaneously:
-**Condition 1: Traffic flow exhaustion (Gap-Out)**
-- **Description:** This condition is considered fulfilled if the inductive loop detectors record the absence of vehicles **on all lanes** belonging to the current active phase during a continuous, configurable time interval.
-- **Parameter:** "Gap Timer" = **3 seconds**.
-- **Justification:** This timer is critical. It guarantees that the system reacts not to a random gap between two cars in a dense flow, but to a stable pause, which indicates that the main group ("platoon") of vehicles has already passed the intersection.
-**Condition 2: Completion of the minimum guaranteed time (MinGreenTime)**
-- **Description:** The system cannot interrupt the green signal until its minimum guaranteed operating time has elapsed.
-- **Parameter:** MinGreenTime = **15 seconds**.
-- **Justification:** This parameter functions as a safeguard ensuring safety and stability:
-- **Safety:** Guarantees that a driver who started moving at the beginning of the green phase will have enough time to safely cross the intersection.
-- **Stability:** Prevents excessively frequent and chaotic signal switching, which could disorient drivers.
+The early termination mechanism allows the system not to hold the green signal for a direction where there is no movement, if there is a confirmed demand on other lanes. The decision on early termination is made only if **all four** following conditions are met simultaneously:
+**Condition 1: Completion of the minimum guaranteed time (MinGreenTime)**
+• Description: The system cannot interrupt the green signal until its minimum guaranteed operating time has elapsed.
+• Parameter: MinGreenTime.
+• Justification: This parameter functions as a safeguard ensuring safety and stability:
+o Safety: Guarantees that a driver who started moving at the beginning of the green phase will have enough time to safely cross the intersection.
+o Stability: Prevents excessively frequent and chaotic signal switching, which could disorient drivers.
+**Condition 2: Traffic flow exhaustion (Gap-Out)**
+• Description: This condition is considered fulfilled if the inductive loop detectors record the absence of vehicles on all lanes belonging to the current active phase during a continuous, configurable time interval.
+• Parameter: "Gap Timer".
+• Justification: This timer is critical. It guarantees that the system reacts not to a random gap between two cars in a dense flow, but to a stable pause, which indicates that the main group ("platoon") of vehicles has already passed the intersection.
 **Condition 3: Presence of confirmed service demand (Demand)**
-- **Description:** Early termination of the phase makes sense only when there are other waiting traffic participants. This condition is considered fulfilled if at least one of the following requests is recorded:
-- **Existing request from pedestrians:** The system has recorded an active, pending call on at least one of the pedestrian crossings.
-- **Existing demand from transport:** Inductive detectors have recorded the presence of vehicles on a threshold number of lanes belonging to other currently inactive transport phases.
-- **Configurability OF the demand condition:** The threshold FOR "presence of transport demand" is an adjustable parameter. THIS allows flexible regulation OF the controller's ' "aggressiveness": FROM maximum efficiency (requiring the presence OF a vehicle on only one lane) TO maximum stability (requiring the presence OF a vehicle on all lanes OF the next phase).
+• Description: Early termination of the phase makes sense only when there are other waiting traffic participants. This condition is considered fulfilled if at least one of the following requests is recorded:
+o Existing request from pedestrians: The system has recorded an active, pending call on at least one of the pedestrian crossings.
+o Existing demand from transport: Inductive detectors have recorded the presence of vehicles on lanes belonging to other (currently inactive) transport phases.
+**Condition 4: Absence of active dependent pedestrian phases**
+• Description: The system cannot terminate the current transport phase early if an associated, synchronous pedestrian phase is still active (Green or Blinking Green).
+• Justification: Safety requirement. Terminating the transport phase would lead to an overall intersection phase transition, which could interrupt the pedestrian crossing time and put pedestrians in danger.
 **Decision-making algorithm**
-The system continuously monitors the fulfillment of conditions during the active green phase:
-1.  **Step 1 (MinGreenTime check):** Have 15 seconds passed since the beginning of the green phase?
-- **No:** Continue the green phase.
-- **Yes:** Proceed to Step 2.
-2.  **Step 2 (Gap-Out check):** Is the absence of vehicles recorded on all lanes of the current phase during the last 3 seconds?
-- **No:** Continue the green phase.
-- **Yes:** Proceed to Step 3.
-3.  **Step 3 (Demand check):** Is there an active request from pedestrians OR confirmed demand from transport in other directions?
-- **No:** Continue the green phase until its calculated time ends. This ensures smooth and predictable operation at a lightly loaded intersection.
-- **Yes:** **Make a decision on early termination.** Immediately switch the green signal to yellow, ending the current phase and accelerating the transition to servicing the next direction.
+The system continuously monitors the fulfillment of conditions during the active green transport phase:
+1. Step 1 (MinGreenTime check): Has the minimum time set in the system elapsed since the beginning of the green transport phase (e.g., 15 seconds)?
+- No: Continue the green phase.
+- Yes: Proceed to Step 2.
+2. Step 2 (Gap-Out check): Is the absence of vehicles recorded on all lanes of the current phase during the time set in the system (e.g., the last 3 seconds)?
+- No: Continue the green phase.
+- Yes: Proceed to Step 3.
+3. Step 3 (Demand check): Is there an active request from pedestrians OR confirmed demand from transport in other directions?
+- No: Continue the green phase until its calculated time ends or until these conditions are met. This ensures smooth and predictable operation at a lightly loaded intersection.
+- Yes: Proceed to Step 4.
+4. Step 4 (Dependent Pedestrian Phase check): Is at least one pedestrian phase bound to the current transport phase active?
+- Yes: Continue the green transport phase (wait for the pedestrian crossing to finish).
+- No: MAKE A DECISION ON EARLY TERMINATION. Immediately switch the green signal to yellow, ending the current phase and accelerating the transition to servicing the next direction.
+
 **8.3.4. Special scenarios for activating adaptive phases**
 The standard logic for activating adaptive phases (F2_3 and F4_1) is closely related to their "starting" main phases (F2 and F4, respectively). However, within a fully adaptive cycle, a situation is possible when the main phase is skipped due to lack of demand (Phase Skipping). This creates a problem: if, for example, phase F4 is skipped, then the adaptive phase F4-1 parallel to it will also not be activated according to standard logic, even if there is transport on its lane.
 To solve this problem and increase system efficiency, a **"second chance" mechanism for activation** of adaptive phases has been developed.
